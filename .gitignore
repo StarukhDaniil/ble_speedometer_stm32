@@ -1,3 +1,21 @@
 build
 mx.scratch
-!.settings
+/CMakeUserPresets.json
+/.cache/clangd/
+/compile_commands.json
+
+# Shared VS Code build, debug and editor configuration
+!/.vscode/
+/.vscode/*
+!/.vscode/c_cpp_properties.json
+!/.vscode/extensions.json
+!/.vscode/launch.json
+!/.vscode/settings.json
+!/.vscode/tasks.json
+
+# STM32Cube project metadata and tool bundle versions
+!/.settings/
+/.settings/*
+!/.settings/ide.store.json
+!/.settings/bundles.store.json
+!/.settings/bundles-lock.store.json

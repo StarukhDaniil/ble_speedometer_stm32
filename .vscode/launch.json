@@ -1,0 +1,40 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "STM32WB55: Flash and Debug (ST-Link)",
+            "type": "stlinkgdbtarget",
+            "request": "launch",
+            "origin": "snippet",
+            "cwd": "${workspaceFolder}",
+            "deviceName": "STM32WB55CGU6",
+            "deviceCore": "Cortex-M4",
+            "serverInterface": "SWD",
+            "preLaunchTask": "Build Debug firmware",
+            "runEntry": "main",
+            "imagesAndSymbols": [
+                {
+                    "imageFileName": "${workspaceFolder}/build/Debug/ble_speedometer.elf",
+                    "symbolFileName": "${workspaceFolder}/build/Debug/ble_speedometer.elf"
+                }
+            ]
+        },
+        {
+            "name": "STM32WB55: Attach to running ST-Link GDB server",
+            "type": "stlinkgdbtarget",
+            "request": "attach",
+            "origin": "snippet",
+            "cwd": "${workspaceFolder}",
+            "deviceName": "STM32WB55CGU6",
+            "deviceCore": "Cortex-M4",
+            "serverHost": "localhost",
+            "serverPort": "61234",
+            "runEntry": "",
+            "imagesAndSymbols": [
+                {
+                    "symbolFileName": "${workspaceFolder}/build/Debug/ble_speedometer.elf"
+                }
+            ]
+        }
+    ]
+}

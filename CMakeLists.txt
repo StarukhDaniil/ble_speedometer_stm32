@@ -37,6 +37,9 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
+add_subdirectory(components/speedometer)
+add_subdirectory(components/ble_app)
+
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
@@ -67,4 +70,26 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
 
     # Add user defined libraries
+    speedometer
+    ble_app
+)
+
+# Relink when the memory layout changes, even if no sources changed.
+set_property(TARGET ${CMAKE_PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/stm32wb55xx_flash_cm4.ld"
+)
+
+# Generate address-aware HEX and raw BIN images for STM32CubeProgrammer.
+add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O ihex
+        "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>"
+        "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.hex"
+    COMMAND ${CMAKE_OBJCOPY} -O binary
+        "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>"
+        "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin"
+    BYPRODUCTS
+        "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.hex"
+        "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin"
+    COMMENT "Generating HEX and BIN flash images"
+    VERBATIM
 )

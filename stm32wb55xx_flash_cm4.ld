@@ -129,6 +129,10 @@ SECTIONS
     *(.data)           /* .data sections */
     *(.data*)          /* .data* sections */
 
+    /* Copy middleware contexts with the other initialized data. */
+    *(BLE_DRIVER_CONTEXT)
+    *(SYSTEM_DRIVER_CONTEXT)
+
     . = ALIGN(4);
   } >RAM1 AT> FLASH
 
@@ -159,6 +163,7 @@ SECTIONS
 
   /* Uninitialized data section */
   /* Uninitialized TLS data section */
+  /* Keep NOLOAD load addresses in RAM so they cannot overlap flash data. */
   .tbss (NOLOAD) : ALIGN(4)
   {
     _sbss = .;         /* define a global symbol at bss start */
@@ -166,7 +171,7 @@ SECTIONS
     *(.tbss .tbss.*)
     . = ALIGN(4);
     PROVIDE( __tbss_end = . );
-  } >RAM1
+  } >RAM1 AT> RAM1
 
   PROVIDE( __tbss_start = ADDR(.tbss) );
   PROVIDE( __tbss_size = __tbss_end - __tbss_start );
@@ -191,7 +196,7 @@ SECTIONS
     _ebss = .;         /* define a global symbol at bss end */
     __bss_end__ = _ebss;
       PROVIDE( __bss_end = .);
-  } >RAM1
+  } >RAM1 AT> RAM1
   PROVIDE( __non_tls_bss_start = ADDR(.bss) );
 
   PROVIDE( __bss_start = __tbss_start );
@@ -207,7 +212,7 @@ SECTIONS
     . = . + _Min_Heap_Size;
     . = . + _Min_Stack_Size;
     . = ALIGN(8);
-  } >RAM1
+  } >RAM1 AT> RAM1
 
   /* Remove information from the standard libraries */
   /DISCARD/ :
@@ -223,10 +228,11 @@ SECTIONS
 
   /* used by the startup to initialize .MB_MEM2 data */
   _siMB_MEM2 = LOADADDR(.MB_MEM2);
-  .MB_MEM2 :
+  .MB_MEM2 : ALIGN(4)
   {
     _sMB_MEM2 = . ;
     *(MB_MEM2) ;
+    . = ALIGN(4);
     _eMB_MEM2 = . ;
   } >RAM_SHARED AT> FLASH
 }

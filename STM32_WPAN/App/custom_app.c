@@ -30,6 +30,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
+#include "app.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -103,6 +105,7 @@ void Custom_STM_App_Notification(Custom_STM_App_Notification_evt_t *pNotificatio
     case CUSTOM_STM_SPD_READ_EVT:
       /* USER CODE BEGIN CUSTOM_STM_SPD_READ_EVT */
 
+      /* Reads use the latest value stored in the GATT database. */
       /* USER CODE END CUSTOM_STM_SPD_READ_EVT */
       break;
 
@@ -188,6 +191,7 @@ void Custom_APP_Notification(Custom_App_ConnHandle_Not_evt_t *pNotification)
 void Custom_APP_Init(void)
 {
   /* USER CODE BEGIN CUSTOM_APP_Init */
+  app_init();
 
   /* USER CODE END CUSTOM_APP_Init */
   return;
