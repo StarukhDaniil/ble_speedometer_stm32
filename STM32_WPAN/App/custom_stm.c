@@ -23,6 +23,7 @@
 #include "custom_stm.h"
 
 /* USER CODE BEGIN Includes */
+#include "ble_app.h"
 
 /* USER CODE END Includes */
 
@@ -216,6 +217,11 @@ static SVCCTL_EvtAckStatus_t Custom_STM_Event_Handler(void *Event)
             return_value = SVCCTL_EvtAckFlowEnable;
             /*USER CODE BEGIN CUSTOM_STM_Service_1_Char_1_ACI_GATT_READ_PERMIT_REQ_VSEVT_CODE_1 */
 
+            uint8_t payload[2];
+            ble_speed_payload(payload);
+            aci_gatt_update_char_value_ext(0, CustomContext.CustomS_SvcHdle,
+                                           CustomContext.CustomSpdHdle, 0,
+                                           sizeof(payload), 0, sizeof(payload), payload);
             /*USER CODE END CUSTOM_STM_Service_1_Char_1_ACI_GATT_READ_PERMIT_REQ_VSEVT_CODE_1*/
             aci_gatt_allow_read(read_req->Connection_Handle);
             /*USER CODE BEGIN CUSTOM_STM_Service_1_Char_1_ACI_GATT_READ_PERMIT_REQ_VSEVT_CODE_2 */

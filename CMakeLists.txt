@@ -37,6 +37,7 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
+add_subdirectory(components/lsm6ds3)
 add_subdirectory(components/speedometer)
 add_subdirectory(components/ble_app)
 
@@ -70,6 +71,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
 
     # Add user defined libraries
+    lsm6ds3
     speedometer
     ble_app
 )

@@ -1,31 +1,21 @@
 #include "app.h"
-#include "ble.h"
-#include "speedometer.h"
-#include "stm32wbxx_hal.h"
-
+#include "acceleration.h"
 #include <stdbool.h>
-#include <stdlib.h>
-#include <string.h>
 
-static bool speed_service_ready;
-static uint32_t last_sample_ms;
+extern SPI_HandleTypeDef hspi1;
+static const lsm6ds3_t imu = LSM6DS3_DEVICE(&hspi1);
+static bool imu_ready;
 
 void app_init(void) {
-    uint8_t random_bytes[8];
-    unsigned int seed = HAL_GetTick();
-    if (hci_le_rand(random_bytes) == BLE_STATUS_SUCCESS) {
-        memcpy(&seed, random_bytes, sizeof(seed));
-    }
-    srand(seed);
-
-    speedometer_update();
-    last_sample_ms = HAL_GetTick();
-    speed_service_ready = true;
+    imu_ready = lsm6ds3_start_accel_fifo(&imu) == HAL_OK;
 }
 
 void app_run_once(void) {
-    if (speed_service_ready && HAL_GetTick() - last_sample_ms >= 1000U) {
-        last_sample_ms = HAL_GetTick();
-        speedometer_update();
+    if (!imu_ready) return;
+    // Bound each drain so wireless events also get foreground service.
+    for (unsigned i = 0; i < 32; ++i) {
+        lsm6ds3_vector_t sample;
+        if (lsm6ds3_pop_accel(&imu, &sample) != HAL_OK) break;
+        speedometer_update(horizontal_acceleration(sample), 1.0f / LSM6DS3_ACCEL_MAX_HZ);
     }
 }
