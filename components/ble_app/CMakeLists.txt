@@ -5,6 +5,6 @@ add_library(ble_app STATIC
 target_include_directories(ble_app PUBLIC Inc)
 
 target_link_libraries(ble_app PRIVATE
-    stm32cubemx
     speedometer
+    stm32cubemx
 )

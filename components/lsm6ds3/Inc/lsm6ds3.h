@@ -43,5 +43,6 @@ void lsm6ds3_stop_timed(const lsm6ds3_t *dev);
 HAL_StatusTypeDef lsm6ds3_process(const lsm6ds3_t *dev, lsm6ds3_sample_t *out);
 
 #define LSM6DS3_ACCEL_MAX_HZ 6660U
-HAL_StatusTypeDef lsm6ds3_start_accel_fifo(const lsm6ds3_t *dev);
-HAL_StatusTypeDef lsm6ds3_pop_accel(const lsm6ds3_t *dev, lsm6ds3_vector_t *out);
+HAL_StatusTypeDef lsm6ds3_start_accel(const lsm6ds3_t *dev);
+// Read the latest XYZ registers. HAL_BUSY means no fresh acceleration.
+HAL_StatusTypeDef lsm6ds3_read_accel(const lsm6ds3_t *dev, lsm6ds3_vector_t *out);

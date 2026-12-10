@@ -1,6 +1,9 @@
 #pragma once
+#include <stdint.h>
 
-#include "stm32wbxx_hal.h"
+// Each axis is a signed little-endian int16 in mg (1 g = 1000 mg).
+enum { BLE_VALUE_BYTES = 2 };
 
-HAL_StatusTypeDef ble_speed_updated(void);
-void ble_speed_payload(uint8_t payload[2]);
+void ble_acceleration_sample(float x_g, float y_g, float z_g);
+void ble_acceleration_process(void);
+void ble_measurement_payload(unsigned characteristic, uint8_t payload[BLE_VALUE_BYTES]);

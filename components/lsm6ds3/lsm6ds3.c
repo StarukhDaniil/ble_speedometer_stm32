@@ -3,7 +3,7 @@
 
 enum {
     WHO_AM_I = 0x0F, CTRL1_XL, CTRL2_G, CTRL3_C,
-    OUTX_L_G = 0x22,
+    STATUS_REG = 0x1E, OUTX_L_G = 0x22, OUTX_L_XL = 0x28,
 };
 
 #define DEVICE_ID          0x69U
@@ -26,10 +26,7 @@ static HAL_StatusTypeDef set_rate(const lsm6ds3_t *dev, uint8_t rate) {
     return status;
 }
 
-HAL_StatusTypeDef lsm6ds3_configure(const lsm6ds3_t *dev, lsm6ds3_rate_t rate) {
-    if (rate < LSM6DS3_12_5_HZ || rate > LSM6DS3_1660_HZ) {
-        return HAL_ERROR;
-    }
+static HAL_StatusTypeDef reset_device(const lsm6ds3_t *dev) {
     if (timed_device && timed_device == dev) {
         return HAL_BUSY;
     }
@@ -52,11 +49,16 @@ HAL_StatusTypeDef lsm6ds3_configure(const lsm6ds3_t *dev, lsm6ds3_rate_t rate) {
             return status;
         }
         if (!(value & SW_RESET)) {
-            status = lsm6ds3_transport_write(dev, CTRL3_C, BDU_AND_IF_INC);
-            return status == HAL_OK ? set_rate(dev, rate) : status;
+            return lsm6ds3_transport_write(dev, CTRL3_C, BDU_AND_IF_INC);
         }
     } while (HAL_GetTick() - start < 100U);
     return HAL_TIMEOUT;
+}
+
+HAL_StatusTypeDef lsm6ds3_configure(const lsm6ds3_t *dev, lsm6ds3_rate_t rate) {
+    if (rate < LSM6DS3_12_5_HZ || rate > LSM6DS3_1660_HZ) return HAL_ERROR;
+    HAL_StatusTypeDef status = reset_device(dev);
+    return status == HAL_OK ? set_rate(dev, rate) : status;
 }
 
 static float axis(const uint8_t *bytes, float scale) {
@@ -153,34 +155,28 @@ HAL_StatusTypeDef lsm6ds3_process(const lsm6ds3_t *dev, lsm6ds3_sample_t *out) {
     return pending ? lsm6ds3_read(dev, out) : HAL_BUSY;
 }
 
-HAL_StatusTypeDef lsm6ds3_start_accel_fifo(const lsm6ds3_t *dev) {
-    // Reset using the normal probe path, then select accel-only, no decimation.
-    HAL_StatusTypeDef st = lsm6ds3_configure(dev, LSM6DS3_12_5_HZ);
-    if (st == HAL_OK) st = lsm6ds3_transport_write(dev, CTRL2_G, 0);
-    if (st == HAL_OK) st = lsm6ds3_transport_write(dev, CTRL1_XL, 0xA0);
-    if (st == HAL_OK) st = lsm6ds3_transport_write(dev, 0x08, 1); // FIFO_CTRL3
-    if (st == HAL_OK) st = lsm6ds3_transport_write(dev, 0x0A, 0x56); // 6.66 kHz, continuous
-    return st;
+HAL_StatusTypeDef lsm6ds3_start_accel(const lsm6ds3_t *dev) {
+    HAL_StatusTypeDef status = reset_device(dev);
+    if (status != HAL_OK) return status;
+    // Reset leaves the gyro powered down. Select ±2 g at 6.66 kHz.
+    const uint8_t config = 0xA0;
+    status = lsm6ds3_transport_write(dev, CTRL1_XL, config);
+    if (status != HAL_OK) return status;
+    uint8_t actual;
+    status = lsm6ds3_read_regs(dev, CTRL1_XL, &actual, 1);
+    if (status != HAL_OK) return status;
+    return actual == config ? HAL_OK : HAL_ERROR;
 }
 
-HAL_StatusTypeDef lsm6ds3_pop_accel(const lsm6ds3_t *dev, lsm6ds3_vector_t *out) {
-    uint8_t status[4], bytes[6];
-    HAL_StatusTypeDef st = lsm6ds3_read_regs(dev, 0x3A, status, sizeof(status));
-    if (st != HAL_OK) return st;
-    unsigned words = status[0] | ((status[1] & 0x0F) << 8);
-    if (words < 3 && !(status[1] & 0x20)) return HAL_BUSY;
+HAL_StatusTypeDef lsm6ds3_read_accel(const lsm6ds3_t *dev, lsm6ds3_vector_t *out) {
+    if (!out) return HAL_ERROR;
+    uint8_t flags;
+    HAL_StatusTypeDef status = lsm6ds3_read_regs(dev, STATUS_REG, &flags, 1);
+    if (status != HAL_OK) return status;
+    if (!(flags & 0x01U)) return HAL_BUSY; // XLDA: new acceleration available
 
-    // FIFO_PATTERN identifies the next axis even after a partial SPI read.
-    unsigned pattern = status[2] | ((status[3] & 3U) << 8);
-    for (unsigned i = pattern; i > 0 && i < 3; ++i) {
-        st = lsm6ds3_read_regs(dev, 0x3E, bytes, 2);
-        if (st != HAL_OK) return st;
-    }
-    if (pattern) return HAL_BUSY;
-    for (unsigned i = 0; i < 6; i += 2) {
-        st = lsm6ds3_read_regs(dev, 0x3E, bytes + i, 2);
-        if (st != HAL_OK) return st;
-    }
-    *out = vector(bytes, ACCEL_G_PER_LSB);
-    return HAL_OK;
+    uint8_t bytes[6];
+    status = lsm6ds3_read_regs(dev, OUTX_L_XL, bytes, sizeof(bytes));
+    if (status == HAL_OK) *out = vector(bytes, ACCEL_G_PER_LSB);
+    return status;
 }

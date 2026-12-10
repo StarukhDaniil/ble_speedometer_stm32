@@ -60,6 +60,8 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define CAL_BUTTON_Pin GPIO_PIN_3
+#define CAL_BUTTON_GPIO_Port GPIOA
 #define LSM6DS3_CS_Pin GPIO_PIN_4
 #define LSM6DS3_CS_GPIO_Port GPIOA
 

@@ -50,6 +50,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     app/app.c
+    app/acceleration.c
 )
 
 # Add include paths
@@ -72,8 +73,8 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 
     # Add user defined libraries
     lsm6ds3
-    speedometer
     ble_app
+    speedometer
 )
 
 # Relink when the memory layout changes, even if no sources changed.
