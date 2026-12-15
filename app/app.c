@@ -37,11 +37,12 @@ void app_run_once(void) {
     }
     lsm6ds3_vector_t sample;
     if (lsm6ds3_read_accel(&imu, &sample) == HAL_OK) {
+        lsm6ds3_vector_t filtered = acceleration_filter(sample);
         planar_acceleration_t acceleration;
-        if (horizontal_acceleration(sample, &acceleration)) {
+        if (horizontal_acceleration(filtered, &acceleration)) {
             speedometer_update(acceleration, (float)ACCEL_BLOCK_SAMPLES / LSM6DS3_ACCEL_MAX_HZ);
         }
-        lsm6ds3_vector_t corrected = acceleration_corrected(sample);
+        lsm6ds3_vector_t corrected = acceleration_corrected(filtered);
         ble_acceleration_sample(corrected.x, corrected.y, corrected.z);
     }
     ble_acceleration_process();
